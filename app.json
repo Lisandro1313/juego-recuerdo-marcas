@@ -1,25 +1,27 @@
 {
   "expo": {
-    "name": "juego-recuerdo-marcas",
+    "name": "Juego de Marcas",
     "slug": "juego-recuerdo-marcas",
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
-    "userInterfaceStyle": "light",
+    "userInterfaceStyle": "dark",
     "newArchEnabled": true,
     "splash": {
       "image": "./assets/splash-icon.png",
       "resizeMode": "contain",
-      "backgroundColor": "#ffffff"
+      "backgroundColor": "#0D0D1A"
     },
     "ios": {
-      "supportsTablet": true
+      "supportsTablet": true,
+      "bundleIdentifier": "com.lisandro1313.juegorecuerdomarcas"
     },
     "android": {
       "adaptiveIcon": {
         "foregroundImage": "./assets/adaptive-icon.png",
-        "backgroundColor": "#ffffff"
+        "backgroundColor": "#0D0D1A"
       },
+      "package": "com.lisandro1313.juegorecuerdomarcas",
       "edgeToEdgeEnabled": true,
       "predictiveBackGestureEnabled": false
     },
