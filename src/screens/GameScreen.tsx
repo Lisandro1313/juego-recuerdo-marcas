@@ -42,8 +42,9 @@ export default function GameScreen({ preguntas, categoria, onFinalizar, onVolver
 
   const siguiente = () => {
     if (esUltima) {
-      const puntosFinal = seleccionada === pregunta.respuestaCorrecta ? puntaje : puntaje;
-      onFinalizar(puntaje);
+      // sumar la última respuesta correcta si aún no está en el estado
+      const extra = seleccionada === pregunta.respuestaCorrecta ? 1 : 0;
+      onFinalizar(puntaje + extra);
     } else {
       animar();
       setIndice(i => i + 1);
