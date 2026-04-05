@@ -5,11 +5,12 @@ type Props = {
   puntaje: number;
   total: number;
   record: number;
+  modo: 'normal' | 'contrarreloj';
   onReintentar: () => void;
   onVolver: () => void;
 };
 
-export default function ResultScreen({ puntaje, total, record, onReintentar, onVolver }: Props) {
+export default function ResultScreen({ puntaje, total, record, modo, onReintentar, onVolver }: Props) {
   const porcentaje = Math.round((puntaje / total) * 100);
 
   const getMensaje = () => {
@@ -28,8 +29,14 @@ export default function ResultScreen({ puntaje, total, record, onReintentar, onV
       <View style={styles.container}>
         <Text style={styles.titulo}>Resultado Final</Text>
 
-        <View style={styles.circulo}>
-          <Text style={styles.puntajeBig}>{puntaje}</Text>
+        {modo === 'contrarreloj' && (
+          <View style={styles.modoBadge}>
+            <Text style={styles.modoBadgeText}>⏱ Modo Contrarreloj</Text>
+          </View>
+        )}
+
+        <View style={[styles.circulo, esRecord && styles.circuloRecord]}>
+          <Text style={[styles.puntajeBig, esRecord && { color: '#FFD700' }]}>{puntaje}</Text>
           <Text style={styles.puntajeSub}>de {total}</Text>
         </View>
 
@@ -37,7 +44,7 @@ export default function ResultScreen({ puntaje, total, record, onReintentar, onV
 
         {esRecord && (
           <View style={styles.recordBanner}>
-            <Text style={styles.recordTexto}>🏆 ¡Nuevo record!</Text>
+            <Text style={styles.recordTexto}>🏆 ¡Nuevo récord!</Text>
           </View>
         )}
 
@@ -48,7 +55,7 @@ export default function ResultScreen({ puntaje, total, record, onReintentar, onV
           </View>
           <View style={styles.statBox}>
             <Text style={styles.statNum}>{record}</Text>
-            <Text style={styles.statLabel}>Record</Text>
+            <Text style={styles.statLabel}>Récord</Text>
           </View>
           <View style={styles.statBox}>
             <Text style={styles.statNum}>{total - puntaje}</Text>
@@ -70,18 +77,21 @@ export default function ResultScreen({ puntaje, total, record, onReintentar, onV
 
 const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: '#0D0D1A' },
-  container: {
-    flex: 1, alignItems: 'center', justifyContent: 'center', padding: 24,
+  container: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 24 },
+  titulo: { fontSize: 22, color: '#aaa', fontWeight: '600', marginBottom: 12 },
+  modoBadge: {
+    backgroundColor: '#FF525222', borderRadius: 20,
+    paddingHorizontal: 16, paddingVertical: 6, marginBottom: 16,
+    borderWidth: 1, borderColor: '#FF5252',
   },
-  titulo: {
-    fontSize: 22, color: '#aaa', fontWeight: '600', marginBottom: 24,
-  },
+  modoBadgeText: { color: '#FF5252', fontWeight: '700', fontSize: 13 },
   circulo: {
     width: 160, height: 160, borderRadius: 80,
-    backgroundColor: '#1a1a2e', borderWidth: 4, borderColor: '#FFD700',
+    backgroundColor: '#1a1a2e', borderWidth: 4, borderColor: '#333',
     alignItems: 'center', justifyContent: 'center', marginBottom: 20,
   },
-  puntajeBig: { fontSize: 56, fontWeight: '900', color: '#FFD700' },
+  circuloRecord: { borderColor: '#FFD700' },
+  puntajeBig: { fontSize: 56, fontWeight: '900', color: '#fff' },
   puntajeSub: { fontSize: 16, color: '#888' },
   mensaje: { fontSize: 22, fontWeight: '800', marginBottom: 12 },
   recordBanner: {
@@ -89,9 +99,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 20, paddingVertical: 8, marginBottom: 20,
   },
   recordTexto: { fontSize: 16, fontWeight: '800', color: '#000' },
-  statsRow: {
-    flexDirection: 'row', gap: 16, marginBottom: 32, marginTop: 8,
-  },
+  statsRow: { flexDirection: 'row', gap: 16, marginBottom: 32, marginTop: 8 },
   statBox: {
     backgroundColor: '#1a1a2e', borderRadius: 12,
     paddingHorizontal: 20, paddingVertical: 14, alignItems: 'center',

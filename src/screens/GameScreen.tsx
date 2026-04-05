@@ -1,28 +1,69 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
 import {
   View, Text, StyleSheet, TouchableOpacity,
   SafeAreaView, Animated,
 } from 'react-native';
 import { Pregunta, CATEGORIAS_INFO, Categoria } from '../data/marcas';
 
+const TIEMPO_LIMITE = 15;
+
 type Props = {
   preguntas: Pregunta[];
   categoria: Categoria | 'todas';
+  modoContrarreloj: boolean;
   onFinalizar: (puntaje: number) => void;
   onVolver: () => void;
 };
 
 type Estado = 'jugando' | 'respondido';
 
-export default function GameScreen({ preguntas, categoria, onFinalizar, onVolver }: Props) {
+export default function GameScreen({ preguntas, categoria, modoContrarreloj, onFinalizar, onVolver }: Props) {
   const [indice, setIndice] = useState(0);
   const [puntaje, setPuntaje] = useState(0);
   const [estado, setEstado] = useState<Estado>('jugando');
   const [seleccionada, setSeleccionada] = useState<string | null>(null);
+  const [tiempoRestante, setTiempoRestante] = useState(TIEMPO_LIMITE);
   const [fadeAnim] = useState(new Animated.Value(1));
+  const timerRef = useRef<ReturnType<typeof setInterval> | null>(null);
 
   const pregunta = preguntas[indice];
   const esUltima = indice === preguntas.length - 1;
+
+  const detenerTimer = useCallback(() => {
+    if (timerRef.current) {
+      clearInterval(timerRef.current);
+      timerRef.current = null;
+    }
+  }, []);
+
+  const responder = useCallback((opcion: string | null) => {
+    if (estado === 'respondido') return;
+    detenerTimer();
+    setSeleccionada(opcion);
+    setEstado('respondido');
+    if (opcion === pregunta.respuestaCorrecta) {
+      setPuntaje(p => p + 1);
+    }
+  }, [estado, pregunta, detenerTimer]);
+
+  // Timer para modo contrarreloj
+  useEffect(() => {
+    if (!modoContrarreloj || estado === 'respondido') return;
+
+    setTiempoRestante(TIEMPO_LIMITE);
+    timerRef.current = setInterval(() => {
+      setTiempoRestante(prev => {
+        if (prev <= 1) {
+          detenerTimer();
+          responder(null); // tiempo agotado = respuesta nula = error
+          return 0;
+        }
+        return prev - 1;
+      });
+    }, 1000);
+
+    return detenerTimer;
+  }, [indice, modoContrarreloj]);
 
   const animar = useCallback(() => {
     Animated.sequence([
@@ -31,18 +72,8 @@ export default function GameScreen({ preguntas, categoria, onFinalizar, onVolver
     ]).start();
   }, [fadeAnim]);
 
-  const responder = (opcion: string) => {
-    if (estado === 'respondido') return;
-    setSeleccionada(opcion);
-    setEstado('respondido');
-    if (opcion === pregunta.respuestaCorrecta) {
-      setPuntaje(p => p + 1);
-    }
-  };
-
   const siguiente = () => {
     if (esUltima) {
-      // sumar la última respuesta correcta si aún no está en el estado
       const extra = seleccionada === pregunta.respuestaCorrecta ? 1 : 0;
       onFinalizar(puntaje + extra);
     } else {
@@ -67,6 +98,9 @@ export default function GameScreen({ preguntas, categoria, onFinalizar, onVolver
     return '#222';
   };
 
+  const timerColor = tiempoRestante > 8 ? '#4CAF50' : tiempoRestante > 4 ? '#FF9800' : '#F44336';
+  const timerPct = (tiempoRestante / TIEMPO_LIMITE) * 100;
+
   const categoriaInfo = categoria === 'todas'
     ? { label: 'Todas', emoji: '🎯', color: '#FFD700' }
     : CATEGORIAS_INFO[categoria];
@@ -83,10 +117,26 @@ export default function GameScreen({ preguntas, categoria, onFinalizar, onVolver
         <Text style={styles.puntaje}>⭐ {puntaje}</Text>
       </View>
 
+      {/* Barra de progreso de preguntas */}
       <View style={styles.progresoBarra}>
-        <View style={[styles.progresoRelleno, { width: `${((indice) / preguntas.length) * 100}%` }]} />
+        <View style={[styles.progresoRelleno, { width: `${(indice / preguntas.length) * 100}%` }]} />
       </View>
       <Text style={styles.progresoTexto}>{indice + 1} / {preguntas.length}</Text>
+
+      {/* Timer contrarreloj */}
+      {modoContrarreloj && (
+        <View style={styles.timerContainer}>
+          <View style={styles.timerBarFondo}>
+            <View style={[
+              styles.timerBarRelleno,
+              { width: `${timerPct}%`, backgroundColor: timerColor },
+            ]} />
+          </View>
+          <Text style={[styles.timerTexto, { color: timerColor }]}>
+            {estado === 'jugando' ? `⏱ ${tiempoRestante}s` : ''}
+          </Text>
+        </View>
+      )}
 
       <Animated.View style={[styles.contenido, { opacity: fadeAnim }]}>
         <Text style={styles.emoji}>{pregunta.emoji}</Text>
@@ -119,6 +169,9 @@ export default function GameScreen({ preguntas, categoria, onFinalizar, onVolver
 
         {estado === 'respondido' && (
           <View style={styles.datoBox}>
+            {seleccionada === null && (
+              <Text style={styles.tiempoAgotadoLabel}>⏰ ¡Tiempo agotado!</Text>
+            )}
             <Text style={styles.datoTitulo}>💡 ¿Sabías que...?</Text>
             <Text style={styles.datoTexto}>{pregunta.datoInteresante}</Text>
             <TouchableOpacity style={styles.btnSiguiente} onPress={siguiente}>
@@ -146,16 +199,15 @@ const styles = StyleSheet.create({
   btnVolverTexto: { color: '#aaa', fontSize: 16, fontWeight: '700' },
   categoriaChip: { color: '#FFD700', fontSize: 15, fontWeight: '700' },
   puntaje: { color: '#FFD700', fontSize: 18, fontWeight: '800' },
-  progresoBarra: {
-    height: 6, backgroundColor: '#1a1a2e',
-    marginHorizontal: 16, borderRadius: 3,
-  },
-  progresoRelleno: {
-    height: 6, backgroundColor: '#FFD700', borderRadius: 3,
-  },
-  progresoTexto: {
-    color: '#666', fontSize: 12, textAlign: 'center', marginTop: 4,
-  },
+  progresoBarra: { height: 6, backgroundColor: '#1a1a2e', marginHorizontal: 16, borderRadius: 3 },
+  progresoRelleno: { height: 6, backgroundColor: '#FFD700', borderRadius: 3 },
+  progresoTexto: { color: '#666', fontSize: 12, textAlign: 'center', marginTop: 4 },
+
+  timerContainer: { marginHorizontal: 16, marginTop: 10, flexDirection: 'row', alignItems: 'center', gap: 10 },
+  timerBarFondo: { flex: 1, height: 8, backgroundColor: '#1a1a2e', borderRadius: 4, overflow: 'hidden' },
+  timerBarRelleno: { height: '100%', borderRadius: 4 },
+  timerTexto: { fontSize: 15, fontWeight: '800', minWidth: 48, textAlign: 'right' },
+
   contenido: { flex: 1, padding: 20 },
   emoji: { fontSize: 50, textAlign: 'center', marginVertical: 12 },
   pista: {
@@ -173,6 +225,9 @@ const styles = StyleSheet.create({
     marginTop: 20, backgroundColor: '#1a1a2e',
     borderRadius: 14, padding: 16,
     borderLeftWidth: 3, borderLeftColor: '#FFD700',
+  },
+  tiempoAgotadoLabel: {
+    color: '#FF5252', fontWeight: '800', fontSize: 15, marginBottom: 8,
   },
   datoTitulo: { color: '#FFD700', fontWeight: '700', fontSize: 14, marginBottom: 6 },
   datoTexto: { color: '#CCC', fontSize: 14, lineHeight: 20 },
